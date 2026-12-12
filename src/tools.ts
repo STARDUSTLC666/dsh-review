@@ -216,10 +216,12 @@ export function buildReviewTools(config: ReviewConfig, options: BuildOptions = {
    { action: { type: 'string', required: true, enum: ['register','list','prompts','record','score'] }, entries: { type: 'array', items: { type: 'object', additionalProperties: true } }, caseId: { type: 'string' }, runId: { type: 'string' }, cohort: { type: 'string' } },
    async (args, _exec, root, ledger) => evaluation(ledger, root, args)),
   tool('review_health', 'Read-only readiness self-check before the first review: Git workspace, required host services, resolved budgets and the next call. Never captures a snapshot, reviews code or grants approval.', {},
-   async (_args, _exec, root) => {
+   async (_args, exec, root) => {
     const repository = repositoryRoot(root), host = options.services?.() ?? null
+    const dispatch = options.dispatcher?.(exec, root, exec.signal ?? new AbortController().signal)
     return {
-     ok: repository !== null && (host === null || Object.values(host).every(Boolean)),
+     ...(dispatch ? { dispatcher: dispatch.kind, reason: dispatch.reason } : {}),
+     ok: dispatch?.kind !== 'external' && repository !== null && (host === null || Object.values(host).every(Boolean)),
      workspace: { root, gitRepository: repository !== null, repositoryRoot: repository },
      host: host === null ? { checked: false, reason: 'The host service snapshot is unavailable in this context.' } : { checked: true, ...host },
      limits: { roundCap: config.roundCap, maxCalls: config.maxCalls, maxParallel: config.maxParallel, runTimeoutMs: config.runTimeoutMs, commandTimeoutMs: config.commandTimeoutMs, maxDiffBytes: config.maxDiffBytes, severityFloor: config.severityFloor, subagentProvider: config.subagentProvider },

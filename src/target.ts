@@ -13,13 +13,14 @@ export interface ReviewTarget {
   files: TargetFile[]; allPaths: string[]; instructions: string; skipped: string[]; rules: ReviewRules; diff: FileDiff[];
 }
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
+const limitHint = '; narrow the diff or raise review.maxDiffBytes (default 4194304, maximum 67108864 bytes)'
 function snapshotText(file: string, limit: number): string {
-  if (limit < 0) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes')
+  if (limit < 0) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes' + limitHint)
   const descriptor = openSync(file, 'r')
   try {
     const info = fstatSync(descriptor)
     if (!info.isFile()) throw new Error('Review incomplete: source is not a regular file')
-    if (info.size > limit) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes')
+    if (info.size > limit) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes' + limitHint)
     const chunks: Buffer[] = []
     let bytes = 0
     for (;;) {
@@ -28,7 +29,7 @@ function snapshotText(file: string, limit: number): string {
       const count = readSync(descriptor, chunk)
       if (!count) return Buffer.concat(chunks, bytes).toString('utf8')
       bytes += count
-      if (bytes > limit) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes')
+      if (bytes > limit) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes' + limitHint)
       chunks.push(chunk.subarray(0, count))
     }
   } finally { closeSync(descriptor) }
@@ -37,7 +38,7 @@ export async function captureTarget(root: string, args: { base?: unknown; staged
   root = realpathSync(root)
   const query = async (argv: string[]) => {
     const r = await git(root, argv, 30000, maxBytes, signal)
-    if (!r.ok) throw new Error(r.truncated ? 'Review incomplete: diff or source exceeds maxDiffBytes' : 'Git read failed: ' + r.stderr.slice(0, 300))
+    if (!r.ok) throw new Error(r.truncated ? 'Review incomplete: diff or source exceeds maxDiffBytes' + limitHint : 'Git read failed: ' + r.stderr.slice(0, 300))
     return r.stdout
   }
   const head = (await query(['rev-parse', '--verify', 'HEAD'])).trim()
@@ -99,7 +100,7 @@ export async function captureTarget(root: string, args: { base?: unknown; staged
       } else after = await blob((kind === 'staged' ? '' : head) + ':' + entry.path)
     }
     total += Buffer.byteLength(before ?? '') + Buffer.byteLength(after ?? '')
-    if (total > maxBytes) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes')
+    if (total > maxBytes) throw new Error('Review incomplete: snapshot exceeds maxDiffBytes' + limitHint)
     files.push({ path: entry.path, oldPath: entry.oldPath, status: diff?.status ?? 'added', binary: diff?.binary ?? (after?.includes('\0') ?? false), before, after,
       addedLines: diff ? diff.hunks.flatMap(h => h.lines.filter(l => l.type === 'add').map(l => l.newNo!)) : (after ?? '').split('\n').map((_, n) => n + 1),
       removedLines: diff?.hunks.flatMap(h => h.lines.filter(l => l.type === 'del').map(l => l.oldNo!)) ?? [] })

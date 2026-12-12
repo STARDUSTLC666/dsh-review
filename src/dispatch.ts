@@ -3,7 +3,7 @@ export interface TaskResult { ok: boolean; reason?: string; output?: string; chi
 export interface Dispatcher { kind: 'subagents' | 'external'; reason?: string; dispatch(task: LensTask): Promise<TaskResult>; settle(): Promise<void> }
 export interface Activation { childId: string; result: Promise<{ output?: Array<{ type: string; text?: string }>; stopReason?: unknown }>; dispose(): Promise<void> }
 export interface SubagentService {
- startActivation(input: { provider: string; label: string; delivery: 'caller'; request: { prompt: Array<{ type: 'text'; text: string }>; parent: unknown; cwd: string; maxDepth: number }; signal: AbortSignal }): Promise<Activation>
+ startActivation(input: { provider: string; label: string; delivery: 'caller'; prompt: Array<{ type: 'text'; text: string }>; parent: unknown; cwd: string; maxDepth?: number; signal: AbortSignal }): Promise<Activation>
  getProvider?(name: string): { inheritsParentContext?: boolean; capabilities?: { depthLimit?: boolean } } | undefined
  resolveMaxDepth?(configured?: number): number | undefined
 }
@@ -13,7 +13,9 @@ export function externalDispatcher(reason = 'Subagent service or live parent una
 }
 export function createDispatcher(options: DispatcherOptions): Dispatcher {
  const svc = options.subagents
- if (!svc || !options.parent || !options.signal || !options.cwd) return externalDispatcher()
+ const { parent, cwd } = options
+ if (typeof svc?.startActivation !== 'function' || !parent || typeof parent !== 'object' || !('id' in parent)
+  || typeof parent.id !== 'string' || !parent.id || !options.signal || !cwd) return externalDispatcher()
  const provider = options.provider ?? 'spawn', signal = options.signal
  return {
   kind: 'subagents',
@@ -22,9 +24,9 @@ export function createDispatcher(options: DispatcherOptions): Dispatcher {
    try {
     signal.throwIfAborted()
     if (svc.getProvider?.(provider)?.inheritsParentContext !== false) throw new Error('Review workers require a provider that explicitly guarantees fresh context, not a fork or unknown backend')
-    const maxDepth = svc.resolveMaxDepth?.(options.maxDepth) ?? options.maxDepth ?? 1
+    const maxDepth = svc.resolveMaxDepth ? svc.resolveMaxDepth(options.maxDepth) : options.maxDepth ?? 1
     activation = await svc.startActivation({ provider, label: task.id, delivery: 'caller', signal,
-     request: { prompt: [{ type: 'text', text: task.prompt }], parent: options.parent!, cwd: options.cwd!, maxDepth } })
+     prompt: [{ type: 'text', text: task.prompt }], parent, cwd, ...(maxDepth === undefined ? {} : { maxDepth }) })
     const onAbort = () => { void activation?.dispose().catch(() => {}) }
     signal.addEventListener('abort', onAbort, { once: true })
     try {
