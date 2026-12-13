@@ -2,9 +2,9 @@
 
 # Review
 
-> **让代码审阅落到可验证的证据与可复查的修复门禁上。**
+> **把代码审阅意见整理成有证据、能复查的问题清单。**
 
-DeepSeek Harness（`>=0.2.2-rc.3`）证据驱动代码审阅插件：独立上下文发现缺陷、多审阅员交叉复核投票、按风险分级跟踪修复，并支持快/标/深三档门禁校验。
+在 DeepSeek Harness 中选择审阅范围和深度。多个审阅者独立检查改动，再交叉核对证据。你可以按风险安排修复，复查后查看哪些问题仍会阻止合并。需要 DSH `>=0.2.2-rc.3`。
 
 [![npm](https://img.shields.io/npm/v/@stardustlc/dsh-review)](https://www.npmjs.com/package/@stardustlc/dsh-review) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-review-downloads.svg)](https://www.npmjs.com/package/@stardustlc/dsh-review) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-review-total-downloads.svg)](https://www.npmjs.com/package/@stardustlc/dsh-review)
 

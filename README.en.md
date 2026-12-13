@@ -2,9 +2,9 @@
 
 # Review
 
-> **Evidence-backed code review with verifiable fixes and repeatable quality gates.**
+> **Keep a review list that links each finding to evidence and tracks it through verification.**
 
-Code review plugin for DeepSeek Harness (`>=0.2.2-rc.3`) combining fresh-context defect discovery, independent verifier voting, risk tiers, and incremental convergence across quick, standard, and deep gates.
+Choose the scope and depth of a review in DeepSeek Harness. Reviewers inspect changes independently and cross-check the evidence. Prioritize fixes by risk and rerun the review gate to see which issues remain. Requires DSH `>=0.2.2-rc.3`.
 
 [![npm](https://img.shields.io/npm/v/@stardustlc/dsh-review)](https://www.npmjs.com/package/@stardustlc/dsh-review) [![downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-review-downloads.svg)](https://www.npmjs.com/package/@stardustlc/dsh-review) [![total downloads](https://raw.githubusercontent.com/STARDUSTLC666/dsh-suite/npm-downloads/assets/dsh-review-total-downloads.svg)](https://www.npmjs.com/package/@stardustlc/dsh-review)
 
